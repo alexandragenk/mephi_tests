@@ -1,0 +1,60 @@
+plugins {
+    id 'base'
+    id 'java'
+}
+
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+group = 'org.wikitest'
+version = '1.0'
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+dependencies {
+    implementation "org.seleniumhq.selenium:selenium-java:4.39.0"
+    implementation "io.github.bonigarcia:webdrivermanager:6.3.3"
+    implementation "com.android.tools.ddms:ddmlib:31.13.2"
+    implementation "io.appium:java-client:10.0.0"
+
+    testImplementation "org.testng:testng:7.11.0"
+}
+
+test {
+    useTestNG()
+}
+
+def wikiApkUrl = "https://f-droid.org/repo/org.wikipedia_50563.apk"
+def apkName = "wikipedia-fdroid.apk"
+
+def apkDir = layout.buildDirectory.dir("apk")
+def apkFile = apkDir.map { it.file(apkName) }
+
+tasks.register("downloadWikipedia") {
+    group = "appium"
+    description = "Download Wikipedia APK from F-Droid"
+
+    outputs.file(apkFile)
+
+    doLast {
+        apkDir.get().asFile.mkdirs()
+
+        println "Downloading Wikipedia APK..."
+        new URI(wikiApkUrl).toURL().withInputStream { input ->
+            Files.copy(
+                    input,
+                    apkFile.get().asFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING
+            )
+        }
+
+        println "Saved to: ${apkFile.get().asFile.absolutePath}"
+    }
+}
+
+tasks.named("test") {
+    dependsOn("downloadWikipedia")
+}
